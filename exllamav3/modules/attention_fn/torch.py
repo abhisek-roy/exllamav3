@@ -193,6 +193,18 @@ def sdpa_prefill_paged(q, k_cache, v_cache, block_table, cache_seqlens, kv_appen
 
 def _sdpa_chunks(q_b, k_buf, v_buf, total_len, seqlen_q, nheads, nheads_k, causal, softmax_scale, chunk_size, turing):
     """Chunked SDPA over one sequence's gathered cache (bottom-right causal per q chunk)"""
+    # gaming-rig: torch's CausalBias LOWER_RIGHT dispatch asks can_use_flash_attention about the current
+    # device, not the tensors'. With an sm_89 card current and the tensors on the sm_75 2060, it picks
+    # FlashAttention and fails ("FlashAttention only supports Ampere GPUs or newer"). Run under q's device
+    if not q_b.is_cuda:
+        return _sdpa_chunks_impl(q_b, k_buf, v_buf, total_len, seqlen_q, nheads, nheads_k, causal, softmax_scale,
+                                 chunk_size, turing)
+    with torch.cuda.device(q_b.device):
+        return _sdpa_chunks_impl(q_b, k_buf, v_buf, total_len, seqlen_q, nheads, nheads_k, causal, softmax_scale,
+                                 chunk_size, turing)
+
+
+def _sdpa_chunks_impl(q_b, k_buf, v_buf, total_len, seqlen_q, nheads, nheads_k, causal, softmax_scale, chunk_size, turing):
     # Transpose kv once for all chunks: (1, nheads_k, buf_len, headdim)
     k_sdpa_full = k_buf.transpose(0, 1).unsqueeze(0)
     v_sdpa_full = v_buf.transpose(0, 1).unsqueeze(0)
