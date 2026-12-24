@@ -438,7 +438,10 @@ class BCAttn:
         if self.hot is None:
             for r in regimes:
                 for b, q in ((1, 1), (MAX_BSZ, MAX_QLEN)):
-                    self._configure(b, q, True, r)
+                    try:
+                        self._configure(b, q, True, r)
+                    except BCKernelTooLarge:
+                        pass   # this slot declines to the eager path at run time, see the same handler there
             return
         slots = []
         caps = self.static_caps
@@ -456,7 +459,10 @@ class BCAttn:
                 if slot is not None and slot not in slots:
                     slots.append(slot)
         for b, q, r in sorted(slots, key = lambda s: -s[0] * s[1]):
-            self._configure(b, q, True, r)
+            try:
+                self._configure(b, q, True, r)
+            except BCKernelTooLarge:
+                pass   # as above
 
     def _dense_geometry(self, bsz: int, q_len: int):
         import triton
