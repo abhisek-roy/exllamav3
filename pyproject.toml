@@ -82,6 +82,7 @@ exllamav3 = [
     "py.typed",
     "util/hadamard_data/*",
     "conversion/standard_cal_data/*.utf8",
+    "modules/arch_specific/LICENSE.nemosand",
     "exllamav3_ext/**/*",
 ]
 

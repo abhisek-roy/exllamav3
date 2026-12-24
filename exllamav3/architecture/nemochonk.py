@@ -32,6 +32,7 @@ from ..modules import (
 from ..modules.attn import prepare_for_attn
 from ..modules.qsa_indexer import DSAIndexer
 from ..modules.arch_specific.mistral3 import Mistral3PatchMerger
+from ..modules.arch_specific.nemosand import NemoSandEngram
 from ..cache.recurrent_util import prepare_for_recurrence
 from ..tokenizer import Tokenizer, MMEmbedding
 from .nemochonk_mtp import NemoChonkMTPModel
@@ -459,8 +460,13 @@ class NemoChonkModel(Model):
         ]
 
         self.first_block_idx = len(self.modules)
+        nemosand = NemoSandEngram.from_env(config)
+        if nemosand is not None:
+            self.caps["prev_ids"] = nemosand.context_len
 
         for idx, spec in enumerate(config.layer_specs):
+            if idx == 1 and nemosand is not None:
+                self.modules.append(nemosand)
             self.modules.append(
                 nemochonk_block(
                     config = config,
